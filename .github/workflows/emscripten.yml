@@ -28,80 +28,92 @@ permissions:
 
 jobs:
   check_build_trigger:
-    name: Check build trigger
     runs-on: ubuntu-latest
-    if: github.repository == 'scikit-learn/scikit-learn'
+    if: github.repository == 'AnselMcCarthy/scikit-learn__scikit-learn-mini-swe-agent'
     outputs:
       build: ${{ steps.check_build_trigger.outputs.build }}
     steps:
-      - name: Checkout scikit-learn
-        uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
 
-      - id: check_build_trigger
-        name: Check build trigger
-        shell: bash
+      - name: Check build trigger
+        id: check_build_trigger
         run: |
-          set -e
-          set -x
-
           COMMIT_MSG=$(git log --no-merges -1 --oneline)
-
-          # The commit marker "[pyodide]" will trigger the build when required
           if [[ "$GITHUB_EVENT_NAME" == schedule ||
                 "$GITHUB_EVENT_NAME" == workflow_dispatch ||
                 "$COMMIT_MSG" =~ \[pyodide\] ]]; then
-              echo "build=true" >> $GITHUB_OUTPUT
+            echo "build=true" >> "$GITHUB_OUTPUT"
           fi
 
   build_wasm_wheel:
-    name: Build WASM wheel
-    runs-on: ubuntu-latest
     needs: check_build_trigger
-    if: needs.check_build_trigger.outputs.build
+    if: needs.check_build_trigger.outputs.build == 'true'
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout scikit-learn
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: pypa/cibuildwheel@8d2b08b68458a16aeb24b64e68a09ab1c8e82084 # v3.4.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+
+      - name: Install Pyodide build tooling
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyodide-build
+          pyodide xbuildenv install
+
+      - name: Build WebAssembly wheel
+        run: |
+          pyodide build
+
+      - name: Set up Pyodide test environment
+        run: |
+          pyodide venv .venv-pyodide
+          source .venv-pyodide/bin/activate
+          python -m pip install pytest pandas dist/*.whl
+
+      - name: Test installed package
         env:
-          CIBW_PLATFORM: pyodide
-          SKLEARN_SKIP_OPENMP_TEST: "true"
-          SKLEARN_SKIP_NETWORK_TESTS: 1
-          CIBW_TEST_REQUIRES: "pytest pandas"
-          # pytest -s argument is needed to avoid an issue in pytest output capturing with Pyodide
-          # -p no:cacheprovider is needed to avoid cleaning up pytest cache failing with PermissionError
-          CIBW_TEST_COMMAND: "python -m pytest -sra -p no:cacheprovider --pyargs sklearn --durations 20 --showlocals"
+          SKLEARN_SKIP_OPENMP_TEST: "1"
+          SKLEARN_SKIP_NETWORK_TESTS: "1"
+        run: |
+          source .venv-pyodide/bin/activate
+          mkdir -p /tmp/sklearn-pytest
+          cd /tmp/sklearn-pytest
+          python -m pytest --pyargs sklearn -s -p no:cacheprovider
 
-      - name: Upload wheel artifact
-        uses: actions/upload-artifact@v7
+      - name: Upload WebAssembly wheel
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: pyodide_wheel
-          path: ./wheelhouse/*.whl
+          name: wasm-wheel
+          path: dist/*.whl
           if-no-files-found: error
 
-  # Push to https://anaconda.org/scientific-python-nightly-wheels/scikit-learn
-  # WARNING: this job will overwrite any existing WASM wheels.
   upload-wheels:
-    name: Upload scikit-learn WASM wheels to Anaconda.org
+    needs: build_wasm_wheel
+    if: >-
+      github.repository == 'scikit-learn/scikit-learn' &&
+      github.event_name != 'pull_request' &&
+      needs.build_wasm_wheel.result == 'success'
     runs-on: ubuntu-latest
-    permissions: {}
     environment: upload_anaconda
-    needs: [build_wasm_wheel]
-    if: github.repository == 'scikit-learn/scikit-learn' && github.event_name != 'pull_request'
+    permissions: {}
     steps:
-      - name: Download wheel artifact
-        uses: actions/download-artifact@v8
+      - name: Download WebAssembly wheel
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          path: wheelhouse/
-          merge-multiple: true
+          name: wasm-wheel
+          path: dist
 
-      - name: Push to Anaconda PyPI index
-        uses: scientific-python/upload-nightly-action@e76cfec8a4611fd02808a801b0ff5a7d7c1b2d99 # 0.6.4
+      - name: Upload WebAssembly wheel to Anaconda.org
+        uses: scientific-python/upload-nightly-action@e76cfec8a4611fd02808a801b0ff5a7d7c1b2d99
         with:
-          artifacts_path: wheelhouse/
-          anaconda_nightly_upload_token: ${{ secrets.SCIKIT_LEARN_NIGHTLY_UPLOAD_TOKEN }}
+          artifacts_path: dist
+          anaconda_nightly_upload_organization: scientific-python-nightly-wheels
+          anaconda_nightly_upload_token: ${{ secrets.SCKIT_LEARN_NIGHTLY_UPLOAD_TOKEN }}

@@ -24,267 +24,299 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Check whether to build the wheels and the source tarball
   check_build_trigger:
-    name: Check build trigger
-    runs-on: ubuntu-latest
-    if: github.repository == 'scikit-learn/scikit-learn'
+    runs-on: ubuntu-24.04
+    if: github.repository == 'AnselMcCarthy/scikit-learn__scikit-learn-mini-swe-agent'
     outputs:
       build: ${{ steps.check_build_trigger.outputs.build }}
-
     steps:
-      - name: Checkout scikit-learn
-        uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-
-      - id: check_build_trigger
-        name: Check build trigger
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Check build trigger
+        id: check_build_trigger
         run: bash build_tools/github/check_build_trigger.sh
 
-  # Build the wheels for Linux, Windows and macOS for Python 3.9 and newer
   build_wheels:
-    name: Build wheel for cp${{ matrix.python }}-${{ matrix.platform_id }}-${{ matrix.manylinux_image }}
-    runs-on: ${{ matrix.os }}
-
-    # For conda-incubator/setup-miniconda to work
-    defaults:
-      run:
-        shell: bash -el {0}
+    name: ${{ matrix.python }}-${{ matrix.platform_id }}-${{ matrix.cibw_arch }}
     needs: check_build_trigger
-    if: needs.check_build_trigger.outputs.build
-
+    if: needs.check_build_trigger.outputs.build == 'true'
+    runs-on: ${{ matrix.os }}
     strategy:
-      # Ensure that a wheel builder finishes even if another fails
       fail-fast: false
       matrix:
         include:
-          # Window 64 bit
-          - os: windows-latest
-            python: 311
+          - os: windows-2022
+            python: "311"
             platform_id: win_amd64
-          - os: windows-latest
-            python: 312
+            cibw_arch: AMD64
+            test_requires: "pytest scipy pandas"
+          - os: windows-2022
+            python: "312"
             platform_id: win_amd64
-          - os: windows-latest
-            python: 313
+            cibw_arch: AMD64
+            test_requires: "pytest scipy pandas"
+          - os: windows-2022
+            python: "313"
             platform_id: win_amd64
-          - os: windows-latest
-            python: 314
+            cibw_arch: AMD64
+            test_requires: "pytest scipy pandas"
+          - os: windows-2022
+            python: "314"
             platform_id: win_amd64
-          - os: windows-latest
-            python: 314t
+            cibw_arch: AMD64
+            test_requires: "pytest scipy"
+          - os: windows-2022
+            python: "314t"
             platform_id: win_amd64
-
-          # Windows on ARM64 (WoA)
+            cibw_arch: AMD64
+            test_requires: "pytest scipy"
           - os: windows-11-arm
-            python: 311
+            python: "311"
             platform_id: win_arm64
+            cibw_arch: ARM64
+            test_requires: "pytest scipy pandas"
           - os: windows-11-arm
-            python: 312
+            python: "312"
             platform_id: win_arm64
+            cibw_arch: ARM64
+            test_requires: "pytest scipy pandas"
           - os: windows-11-arm
-            python: 313
+            python: "313"
             platform_id: win_arm64
+            cibw_arch: ARM64
+            test_requires: "pytest scipy pandas"
           - os: windows-11-arm
-            python: 314
+            python: "314"
             platform_id: win_arm64
+            cibw_arch: ARM64
+            test_requires: "pytest scipy"
           - os: windows-11-arm
-            python: 314t
+            python: "314t"
             platform_id: win_arm64
-
-          # Linux
-          - os: ubuntu-latest
-            python: 311
+            cibw_arch: ARM64
+            test_requires: "pytest scipy"
+          - os: ubuntu-24.04
+            python: "311"
             platform_id: manylinux_x86_64
+            cibw_arch: x86_64
             manylinux_image: manylinux_2_28
-          - os: ubuntu-latest
-            python: 312
+            test_requires: "pytest scipy pandas"
+          - os: ubuntu-24.04
+            python: "312"
             platform_id: manylinux_x86_64
+            cibw_arch: x86_64
             manylinux_image: manylinux_2_28
-          - os: ubuntu-latest
-            python: 313
+            test_requires: "pytest scipy pandas"
+          - os: ubuntu-24.04
+            python: "313"
             platform_id: manylinux_x86_64
+            cibw_arch: x86_64
             manylinux_image: manylinux_2_28
-          - os: ubuntu-latest
-            python: 314
+            test_requires: "pytest scipy pandas"
+          - os: ubuntu-24.04
+            python: "314"
             platform_id: manylinux_x86_64
+            cibw_arch: x86_64
             manylinux_image: manylinux_2_28
-          - os: ubuntu-latest
-            python: 314t
+            test_requires: "pytest scipy"
+          - os: ubuntu-24.04
+            python: "314t"
             platform_id: manylinux_x86_64
+            cibw_arch: x86_64
             manylinux_image: manylinux_2_28
-
-          # Linux arm
+            test_requires: "pytest scipy"
           - os: ubuntu-24.04-arm
-            python: 311
+            python: "311"
             platform_id: manylinux_aarch64
+            cibw_arch: aarch64
             manylinux_image: manylinux_2_28
+            test_requires: "pytest scipy pandas"
           - os: ubuntu-24.04-arm
-            python: 312
+            python: "312"
             platform_id: manylinux_aarch64
+            cibw_arch: aarch64
             manylinux_image: manylinux_2_28
+            test_requires: "pytest scipy pandas"
           - os: ubuntu-24.04-arm
-            python: 313
+            python: "313"
             platform_id: manylinux_aarch64
+            cibw_arch: aarch64
             manylinux_image: manylinux_2_28
+            test_requires: "pytest scipy pandas"
           - os: ubuntu-24.04-arm
-            python: 314
+            python: "314"
             platform_id: manylinux_aarch64
+            cibw_arch: aarch64
             manylinux_image: manylinux_2_28
+            test_requires: "pytest scipy"
           - os: ubuntu-24.04-arm
-            python: 314t
+            python: "314t"
             platform_id: manylinux_aarch64
+            cibw_arch: aarch64
             manylinux_image: manylinux_2_28
-
-          # MacOS x86_64
+            test_requires: "pytest scipy"
           - os: macos-15-intel
-            python: 311
+            python: "311"
             platform_id: macosx_x86_64
+            cibw_arch: x86_64
+            test_requires: "pytest scipy pandas"
           - os: macos-15-intel
-            python: 312
+            python: "312"
             platform_id: macosx_x86_64
+            cibw_arch: x86_64
+            test_requires: "pytest scipy pandas"
           - os: macos-15-intel
-            python: 313
+            python: "313"
             platform_id: macosx_x86_64
+            cibw_arch: x86_64
+            test_requires: "pytest scipy pandas"
           - os: macos-15-intel
-            python: 314
+            python: "314"
             platform_id: macosx_x86_64
+            cibw_arch: x86_64
+            test_requires: "pytest scipy"
           - os: macos-15-intel
-            python: 314t
+            python: "314t"
             platform_id: macosx_x86_64
-
-          # MacOS arm64
-          - os: macos-14
-            python: 311
+            cibw_arch: x86_64
+            test_requires: "pytest scipy"
+          - os: macos-latest
+            python: "311"
             platform_id: macosx_arm64
-          - os: macos-14
-            python: 312
+            cibw_arch: arm64
+            test_requires: "pytest scipy pandas"
+          - os: macos-latest
+            python: "312"
             platform_id: macosx_arm64
-          - os: macos-14
-            python: 313
+            cibw_arch: arm64
+            test_requires: "pytest scipy pandas"
+          - os: macos-latest
+            python: "313"
             platform_id: macosx_arm64
-          - os: macos-14
-            python: 314
+            cibw_arch: arm64
+            test_requires: "pytest scipy pandas"
+          - os: macos-latest
+            python: "314"
             platform_id: macosx_arm64
-          - os: macos-14
-            python: 314t
+            cibw_arch: arm64
+            test_requires: "pytest scipy"
+          - os: macos-latest
+            python: "314t"
             platform_id: macosx_arm64
-
+            cibw_arch: arm64
+            test_requires: "pytest scipy"
+    env:
+      CIBW_ARCHS: ${{ matrix.cibw_arch }}
+      CIBW_BUILD: cp${{ matrix.python }}-${{ matrix.platform_id }}
+      CIBW_BEFORE_BUILD: bash {project}/build_tools/wheels/cibw_before_build.sh {project}
+      CIBW_TEST_COMMAND: bash {project}/build_tools/wheels/test_wheels.sh {project}
+      CIBW_TEST_REQUIRES: ${{ matrix.test_requires }}
+      CIBW_ENVIRONMENT: SKLEARN_SKIP_NETWORK_TESTS=1
+      CIBW_TEST_ENVIRONMENT: SKLEARN_SKIP_NETWORK_TESTS=1
+      CIBW_MANYLINUX_X86_64_IMAGE: ${{ matrix.manylinux_image }}
+      CIBW_MANYLINUX_AARCH64_IMAGE: ${{ matrix.manylinux_image }}
+      CIBW_ENVIRONMENT_WINDOWS: |
+        CC=cl.exe
+        CXX=cl.exe
+      CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: bash {project}/build_tools/github/repair_windows_wheels.sh {wheel} {dest_dir}
+      CIBW_BEFORE_TEST_WINDOWS: bash {project}/build_tools/github/build_minimal_windows_image.sh ${{ matrix.python }} ${{ matrix.platform_id }}
+      CIBW_TEST_COMMAND_WINDOWS: bash {project}/build_tools/github/test_windows_wheels.sh ${{ matrix.python }} {project} ${{ matrix.platform_id }}
     steps:
-      - name: Checkout scikit-learn
-        uses: actions/checkout@v7
-
-      - name: Setup Python
-        uses: actions/setup-python@v6
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          python-version: "3.11" # update once build dependencies are available
-
-      - uses: conda-incubator/setup-miniconda@v4
-        if: ${{ startsWith(matrix.platform_id, 'macosx') }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - name: Set up conda
+        if: runner.os == 'macOS'
+        uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5
         with:
           miniforge-version: latest
-
-      - name: Build and test wheels
-        env:
-          CIBW_ENVIRONMENT: SKLEARN_SKIP_NETWORK_TESTS=1
-          CIBW_BUILD: cp${{ matrix.python }}-${{ matrix.platform_id }}
-          CIBW_ARCHS: all
-          CIBW_MANYLINUX_X86_64_IMAGE: ${{ matrix.manylinux_image }}
-          CIBW_MANYLINUX_I686_IMAGE: ${{ matrix.manylinux_image }}
-          # Needed on Windows CI to compile with Visual Studio compiler
-          # otherwise Meson detects a MINGW64 platform and use MINGW64
-          # toolchain
-          CIBW_CONFIG_SETTINGS_WINDOWS: "setup-args=--vsenv"
-          CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: bash build_tools/github/repair_windows_wheels.sh {wheel} {dest_dir}
-          CIBW_BEFORE_BUILD: bash {project}/build_tools/wheels/cibw_before_build.sh {project}
-          CIBW_BEFORE_TEST_WINDOWS: bash build_tools/github/build_minimal_windows_image.sh ${{ matrix.python }} ${{matrix.platform_id}}
-          CIBW_ENVIRONMENT_PASS_LINUX: RUNNER_OS
-          # TODO Put back pandas when there is a pandas release with Python 3.14 wheels
-          CIBW_TEST_REQUIRES: ${{ contains(matrix.python, '314') && 'pytest' || 'pytest pandas' }} scipy
-          # On Windows, we use a custom Docker image and CIBW_TEST_REQUIRES_WINDOWS
-          # does not make sense because it would install dependencies in the host
-          # rather than inside the Docker image
-          CIBW_TEST_REQUIRES_WINDOWS: ""
-          CIBW_TEST_COMMAND: bash {project}/build_tools/wheels/test_wheels.sh {project}
-          CIBW_TEST_COMMAND_WINDOWS: bash {project}/build_tools/github/test_windows_wheels.sh ${{ matrix.python }} {project} ${{matrix.platform_id}}
-          CIBW_BUILD_VERBOSITY: 1
-
+          activate-environment: ''
+          auto-activate: true
+          use-mamba: true
+      - name: Build wheels
         run: bash build_tools/wheels/build_wheels.sh
-
-      - name: Store artifacts
-        uses: actions/upload-artifact@v7
+      - name: Upload wheels
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: cibw-wheels-cp${{ matrix.python }}-${{ matrix.platform_id }}
-          path: wheelhouse/*.whl
+          name: wheel-${{ matrix.python }}-${{ matrix.platform_id }}-${{ matrix.cibw_arch }}
+          path: ./wheelhouse/*.whl
+          if-no-files-found: ignore
 
   update-tracker:
+    needs: build_wheels
+    if: always()
     uses: ./.github/workflows/update_tracking_issue.yml
-    if: ${{ always() }}
-    needs: [build_wheels]
     with:
       job_status: ${{ needs.build_wheels.result }}
     secrets:
       BOT_GITHUB_TOKEN: ${{ secrets.BOT_GITHUB_TOKEN }}
 
-  # Build the source distribution under Linux
   build_sdist:
-    name: Source distribution
-    runs-on: ubuntu-latest
     needs: check_build_trigger
-    if: needs.check_build_trigger.outputs.build
-
+    if: needs.check_build_trigger.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      SKLEARN_SKIP_NETWORK_TESTS: '1'
     steps:
-      - name: Checkout scikit-learn
-        uses: actions/checkout@v7
-
-      - name: Setup Python
-        uses: actions/setup-python@v6
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          python-version: "3.12"
-
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
       - name: Build source distribution
         run: bash build_tools/github/build_source.sh
-
       - name: Test source distribution
         run: bash build_tools/github/test_source.sh
-        env:
-          SKLEARN_SKIP_NETWORK_TESTS: 1
-
-      - name: Store artifacts
-        uses: actions/upload-artifact@v7
+      - name: Upload source distribution
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: cibw-sdist
+          name: sdist
           path: dist/*.tar.gz
+          if-no-files-found: ignore
 
-  # Upload the wheels and the source distribution
   upload_anaconda:
-    name: Upload to Anaconda
-    runs-on: ubuntu-latest
-    environment: upload_anaconda
     needs: [build_wheels, build_sdist]
-    # The artifacts cannot be uploaded on PRs
-    if: github.event_name != 'pull_request'
-
+    if: >-
+      github.repository == 'scikit-learn/scikit-learn' &&
+      github.event_name != 'pull_request' &&
+      needs.build_wheels.result == 'success' &&
+      needs.build_sdist.result == 'success'
+    runs-on: ubuntu-24.04
+    environment: upload_anaconda
+    defaults:
+      run:
+        shell: bash -el {0}
     steps:
-      - name: Checkout scikit-learn
-        uses: actions/checkout@v7
-
-      - name: Download artifacts
-        uses: actions/download-artifact@v8
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          pattern: cibw-*
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Download wheels and source distribution
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
           path: dist
           merge-multiple: true
-
-      - name: Setup Python
-        uses: actions/setup-python@v6
-
-      - name: Upload artifacts
+      - name: Set up conda
+        uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5
+        with:
+          miniforge-version: latest
+          activate-environment: ''
+          auto-activate: true
+          use-mamba: true
+      - name: Upload to Anaconda
         env:
-          # Secret variables need to be mapped to environment variables explicitly
+          ARTIFACTS_PATH: dist
           SCIKIT_LEARN_NIGHTLY_UPLOAD_TOKEN: ${{ secrets.SCIKIT_LEARN_NIGHTLY_UPLOAD_TOKEN }}
           SCIKIT_LEARN_STAGING_UPLOAD_TOKEN: ${{ secrets.SCIKIT_LEARN_STAGING_UPLOAD_TOKEN }}
-          ARTIFACTS_PATH: dist
-        # Force a replacement if the remote file already exists
         run: bash build_tools/github/upload_anaconda.sh
