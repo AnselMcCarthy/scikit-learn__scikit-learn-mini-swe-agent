@@ -89,7 +89,7 @@ jobs:
           python -m pytest --pyargs sklearn -s -p no:cacheprovider
 
       - name: Upload WebAssembly wheel
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wasm-wheel
           path: dist/*.whl
@@ -106,13 +106,13 @@ jobs:
     permissions: {}
     steps:
       - name: Download WebAssembly wheel
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: wasm-wheel
           path: dist
 
       - name: Upload WebAssembly wheel to Anaconda.org
-        uses: scientific-python/upload-nightly-action@e76cfec8a4611fd02808a801b0ff5a7d7c1b2d99
+        uses: scientific-python/upload-nightly-action@5a74a2a4ec19d7ab8b5317c1cdd356c150d92cd0
         with:
           artifacts_path: dist
           anaconda_nightly_upload_organization: scientific-python-nightly-wheels
